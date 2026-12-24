@@ -11,7 +11,12 @@
   "hero": {
     "greeting": "Hi, my name is",
     "name": "Luka Vieira.",
-    "description": "I'm passionate about solving problems and creating exceptional digital experiences."
+    "description": "I turn complexity into digital clarity."
+  },
+  "stack": {
+    "eyebrow": "Craft",
+    "title": "Core technologies",
+    "craft": "The tools I use to build real products."
   },
   "about": {
     "title": "About Me",
@@ -82,6 +87,11 @@
   },
   "projects": {
     "title": "Some Things I've Built",
+    "hint": "Deep work with React, Next.js, TypeScript, and Node.js.",
+    "kind": {
+      "professional": "Professional",
+      "personal": "Personal"
+    },
     "filters": {
       "professional": "Professional",
       "personal": "Personal"
@@ -163,5 +173,8 @@
   "contact": {
     "title": "Let's Talk?",
     "description": "I'm always open to new opportunities. If you have an interesting project or just want to chat, send me a message!"
+  },
+  "office": {
+    "grumbles": ["Made up your mind yet?", "Trying to burn out the bulb?", "Again?!", "#@$%&!!"]
   }
 }

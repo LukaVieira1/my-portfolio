@@ -11,7 +11,12 @@
   "hero": {
     "greeting": "Olá, me chamo",
     "name": "Luka Vieira.",
-    "description": "Apaixonado por resolver problemas e criar experiências digitais excepcionais."
+    "description": "Transformo complexidade em clareza digital."
+  },
+  "stack": {
+    "eyebrow": "Craft",
+    "title": "Principais tecnologias",
+    "craft": "As ferramentas com as quais construo produtos de verdade."
   },
   "about": {
     "title": "Sobre Mim",
@@ -82,6 +87,11 @@
   },
   "projects": {
     "title": "Alguns Projetos",
+    "hint": "Trabalho em profundidade com React, Next.js, TypeScript e Node.js.",
+    "kind": {
+      "professional": "Profissional",
+      "personal": "Pessoal"
+    },
     "filters": {
       "professional": "Profissionais",
       "personal": "Pessoais"
@@ -163,5 +173,8 @@
   "contact": {
     "title": "Vamos Conversar?",
     "description": "Estou sempre aberto a novas oportunidades. Se você tem um projeto interessante ou só quer bater um papo, me manda uma mensagem!"
+  },
+  "office": {
+    "grumbles": ["Vai se decidir?", "Quer queimar a lâmpada?", "De novo?!", "#@$%&!!"]
   }
 }
