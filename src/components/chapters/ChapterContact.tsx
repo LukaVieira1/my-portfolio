@@ -19,14 +19,14 @@ export function ChapterContact() {
     <section
       id="contact"
       ref={ref}
-      className="relative flex min-h-[90svh] items-center justify-center px-5 py-24 md:px-10 md:py-32"
+      className="relative flex min-h-[90svh] items-center px-5 py-24 md:px-10 md:py-32"
     >
-      <motion.div style={{ y: rise, opacity: fade }} className="mx-auto max-w-3xl text-center">
+      <motion.div style={{ y: rise, opacity: fade }} className="mx-auto w-full max-w-6xl">
         <p className="font-mono text-sm text-primary">04.</p>
-        <h2 className="mt-3 font-display text-4xl font-extrabold tracking-tight text-text-primary md:text-7xl">
+        <h2 className="mt-3 font-display text-4xl font-extrabold tracking-tight text-text-primary md:w-1/2 md:text-6xl">
           {t("contact.title")}
         </h2>
-        <p className="mx-auto mt-6 max-w-xl text-base text-text-secondary md:text-lg">
+        <p className="mt-6 max-w-md text-base text-text-secondary md:text-lg">
           {t("contact.description")}
         </p>
 
@@ -38,7 +38,7 @@ export function ChapterContact() {
           lukavieira14@gmail.com
         </a>
 
-        <div className="mt-10 flex justify-center gap-8">
+        <div className="mt-10 flex gap-8">
           <a
             href="https://www.linkedin.com/in/lukaviera/"
             target="_blank"

@@ -119,3 +119,64 @@
   background-repeat: repeat;
   background-size: 128px 128px;
 }
+
+/* O conteúdo flutua sobre o escritório 3D: só texto e controles capturam o ponteiro. */
+.over-office {
+  pointer-events: none;
+}
+
+.over-office :is(a, button, p, h1, h2, h3, li, img) {
+  pointer-events: auto;
+}
+
+/* Balão de resmungo do boneco; o bico aponta pra cabeça, à esquerda. */
+.grumble {
+  position: relative;
+  width: max-content;
+  max-width: 168px;
+  transform: translateY(-100%);
+  transform-origin: 0 100%;
+  border: 2px solid #111827;
+  border-radius: 1.1rem 1.1rem 1.1rem 0;
+  background: #fff;
+  padding: 0.45rem 0.8rem;
+  color: #111827;
+  font: 700 0.85rem/1.25 var(--font-mono);
+  animation: grumble 0.45s ease-out;
+}
+
+@keyframes grumble {
+  0% { transform: translateY(-100%) scale(0); }
+  45% { transform: translateY(-100%) scale(1.1) rotate(-3deg); }
+  70% { transform: translateY(-100%) rotate(3deg); }
+}
+
+/* Num salto pelo menu, as seções do caminho somem em vez de passar por cima do quarto. */
+.over-office section {
+  transition: opacity 0.15s;
+}
+
+.over-office section.passing {
+  opacity: 0;
+}
+
+/* Véu entre o quarto e o texto. --veil e --between vêm da câmera (OfficeScene). */
+.office-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--background-default);
+  /* no celular o hero fica limpo e o quarto reaparece no vão entre as seções */
+  opacity: calc(max(0, var(--veil, 0.4) - 0.4) / 0.6 * (0.82 - var(--between, 0) * 0.24));
+}
+
+@media (min-width: 768px) and (min-aspect-ratio: 1/1) {
+  .office-veil {
+    opacity: var(--veil, 0.4);
+    background: linear-gradient(
+      to right,
+      var(--background-default) 43%,
+      transparent 68%
+    );
+  }
+}

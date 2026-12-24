@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import Lenis from "lenis";
-import { setScrollProgress } from "../lib/scrollStore";
 import { assert } from "../lib/assert";
 
 export function useLenis() {
@@ -14,12 +13,6 @@ export function useLenis() {
 
     assert(lenis != null, "Lenis failed to initialize");
 
-    const onScroll = ({ progress }: { progress: number }) => {
-      setScrollProgress(progress);
-    };
-
-    lenis.on("scroll", onScroll);
-
     let frame = 0;
     function raf(time: number) {
       lenis.raf(time);
@@ -30,7 +23,6 @@ export function useLenis() {
 
     return () => {
       cancelAnimationFrame(frame);
-      lenis.off("scroll", onScroll);
       lenis.destroy();
     };
   }, []);

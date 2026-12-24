@@ -88,7 +88,6 @@
   "projects": {
     "title": "Alguns Projetos",
     "hint": "Trabalho em profundidade com React, Next.js, TypeScript e Node.js.",
-    "craft": "Selected work — presença tipográfica, produto em primeiro plano.",
     "kind": {
       "professional": "Profissional",
       "personal": "Pessoal"
@@ -174,5 +173,8 @@
   "contact": {
     "title": "Vamos Conversar?",
     "description": "Estou sempre aberto a novas oportunidades. Se você tem um projeto interessante ou só quer bater um papo, me manda uma mensagem!"
+  },
+  "office": {
+    "grumbles": ["Vai se decidir?", "Quer queimar a lâmpada?", "De novo?!", "#@$%&!!"]
   }
 }

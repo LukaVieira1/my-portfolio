@@ -40,7 +40,7 @@ export function ChapterStack() {
           </p>
         </motion.div>
 
-        <ul className="mt-16 space-y-2 md:mt-24 md:space-y-4">
+        <ul className="mt-16 space-y-2 md:mt-24 md:w-1/2 md:space-y-4">
           {CORE_STACKS.map((tech, index) => (
             <StackLine key={tech} tech={tech} index={index} />
           ))}
@@ -75,7 +75,7 @@ function StackLine({ tech, index }: { tech: string; index: number }) {
         <span className="font-mono text-xs text-primary md:text-sm">
           0{index + 1}
         </span>
-        <p className="flex-1 text-right font-display text-[clamp(2.5rem,9vw,7.5rem)] font-extrabold leading-[0.9] tracking-tight text-text-primary">
+        <p className="flex-1 text-right font-display text-[clamp(2.1rem,4vw,3.75rem)] font-extrabold leading-[0.9] tracking-tight text-text-primary">
           <GhostLetters text={tech} />
         </p>
       </div>

@@ -88,7 +88,6 @@
   "projects": {
     "title": "Some Things I've Built",
     "hint": "Deep work with React, Next.js, TypeScript, and Node.js.",
-    "craft": "Selected work — typographic presence, product first.",
     "kind": {
       "professional": "Professional",
       "personal": "Personal"
@@ -174,5 +173,8 @@
   "contact": {
     "title": "Let's Talk?",
     "description": "I'm always open to new opportunities. If you have an interesting project or just want to chat, send me a message!"
+  },
+  "office": {
+    "grumbles": ["Made up your mind yet?", "Trying to burn out the bulb?", "Again?!", "#@$%&!!"]
   }
 }
