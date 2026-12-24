@@ -1,4 +1,4 @@
-import { Component, Suspense, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Html, PerformanceMonitor } from "@react-three/drei";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,14 @@ const PROJECTS = STATIONS.findIndex((s) => s.id === "projects");
 const UP = new THREE.Vector3(0, 1, 0);
 /** De onde a câmera acompanha o boneco indo até o interruptor. */
 const FOLLOW = { eye: new THREE.Vector3(1.5, 1.6, 0.45), height: 1.2, fov: 42 };
+/** Abertura: de perto e de frente pra porta, por onde ele entra. */
+const INTRO = { eye: new THREE.Vector3(0.35, 1.65, 3.5), look: new THREE.Vector3(-0.3, 1.15, -1.3), fov: 40 };
+/** Segundos que a câmera leva pra soltar a abertura e recuar. */
+const PULL_BACK = 2;
+/** Os textos só entram com a câmera quase no lugar (ms), senão passam por cima do quarto. */
+const TEXT_AFTER = 1200;
+/** Se o quarto demorar mais que isso (ms), os textos não esperam por ele. */
+const PATIENCE = 3000;
 const POSES = STATIONS.map(({ pos, look, drift = [0, 0, 0] }) => ({
   eye: new THREE.Vector3(...pos),
   look: new THREE.Vector3(...look),
@@ -31,14 +39,14 @@ const POSES = STATIONS.map(({ pos, look, drift = [0, 0, 0] }) => ({
 }));
 
 /** Lê o scroll do DOM, move a câmera e publica --veil / --between pro véu do CSS. */
-function Rig({ steps, onStation, onHeading, onStep }: { steps: number; onStation: (i: number) => void; onHeading: (i: number) => void; onStep: (i: number) => void }) {
+function Rig({ steps, intro, onStation, onHeading, onStep }: { steps: number; intro: boolean; onStation: (i: number) => void; onHeading: (i: number) => void; onStep: (i: number) => void }) {
   const root = useThree((s) => s.gl.domElement);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
   const turn = useMemo(() => new THREE.Quaternion(), []);
   const matrix = useMemo(() => new THREE.Matrix4(), []);
   const page = useRef({ y: 0, still: 0 });
-  const now = useRef({ fov: STATIONS[0].fov, shift: STATIONS[0].shift, first: true });
+  const now = useRef({ fov: STATIONS[0].fov, shift: intro ? 0 : STATIONS[0].shift, spread: intro ? 0 : 1, since: intro ? 0 : Infinity, first: true });
 
   // prioridade negativa: roda antes das etiquetas, que senão ficam um frame atrás da câmera
   useFrame(({ camera, size, pointer }, delta) => {
@@ -76,12 +84,17 @@ function Rig({ steps, onStation, onHeading, onStep }: { steps: number; onStation
       eye.copy(FOLLOW.eye);
       look.set(focus.x, FOLLOW.height, focus.z);
     }
+    if (intro) {
+      eye.copy(INTRO.eye);
+      look.copy(INTRO.look);
+    }
     turn.setFromRotationMatrix(matrix.lookAt(eye, look, UP));
     const here = rects[i - 1];
     if (here && !focus) eye.addScaledVector(POSES[i].drift, scrolled(here.top, here.height, vh) * (1 - t));
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const speed = now.current.first || still ? 1e4 : 5;
+    now.current.since = intro ? 0 : now.current.since + delta;
+    const speed = now.current.first || still ? 1e4 : 5 * smoothstep(intro ? PULL_BACK : now.current.since, 0, PULL_BACK);
     now.current.first = false;
     if (!still) {
       const far = eye.y > 2.5 ? 0.35 : 0.05;
@@ -95,24 +108,26 @@ function Rig({ steps, onStation, onHeading, onStep }: { steps: number; onStation
       damp(cam.position.z, eye.z, speed, delta),
     );
     cam.quaternion.slerp(turn, 1 - Math.exp(-speed * delta));
-    now.current.fov = damp(now.current.fov, focus ? FOLLOW.fov : lerp(from.fov, to.fov, t), speed, delta);
-    now.current.shift = damp(now.current.shift, lerp(from.shift, to.shift, t), speed, delta);
+    now.current.fov = damp(now.current.fov, intro ? INTRO.fov : focus ? FOLLOW.fov : lerp(from.fov, to.fov, t), speed, delta);
+    now.current.shift = damp(now.current.shift, intro ? 0 : lerp(from.shift, to.shift, t), speed, delta);
+    now.current.spread = damp(now.current.spread, intro ? 0 : 1, speed, delta);
 
-    // retrato: abre o fov pra caber a mesma largura e sobe o assunto em vez de empurrar pro lado
+    // retrato: abre o fov pra caber a mesma largura e sobe o assunto em vez de empurrar pro lado.
+    // na abertura não: a porta enche a tela em pé
     const aspect = size.width / size.height;
-    const half = Math.tan((now.current.fov * Math.PI) / 360) * Math.max(1, 1.15 / aspect);
+    const half = Math.tan((now.current.fov * Math.PI) / 360) * lerp(1, Math.max(1, 1.15 / aspect), now.current.spread);
     cam.fov = (Math.atan(half) * 360) / Math.PI;
     cam.setViewOffset(
       size.width,
       size.height,
       wide ? -now.current.shift * size.width : 0,
-      wide ? 0 : 0.15 * size.height,
+      wide ? 0 : 0.15 * now.current.spread * size.height,
       size.width,
       size.height,
     );
 
     const layer = root.closest<HTMLElement>("[data-office]");
-    layer?.style.setProperty("--veil", (alone ? 0 : lerp(from.veil, to.veil, t)).toFixed(3));
+    layer?.style.setProperty("--veil", (alone ? 0 : lerp(from.veil, to.veil, t) * smoothstep(now.current.since, 0, PULL_BACK)).toFixed(3));
     layer?.style.setProperty("--between", (Math.abs(s - Math.round(s)) * 2).toFixed(3));
     onStation(Math.round(s));
     const projects = rects[PROJECTS - 1];
@@ -232,19 +247,31 @@ function Still({ children }: { children: ReactNode }) {
   return <group ref={root}>{children}</group>;
 }
 
-function Office({ projects }: { projects: IProject[] }) {
+interface SceneProps {
+  projects: IProject[];
+  /** Enquanto ele entra, a câmera fica na porta e as etiquetas não aparecem. */
+  intro: boolean;
+  onReveal: () => void;
+}
+
+function Office({ projects, intro, onReveal }: SceneProps) {
   const { t } = useTranslation();
   const [station, setStation] = useState(0);
   const [heading, setHeading] = useState(0);
   const [step, setStep] = useState(0);
   const working = useRef(false);
-  const hero = station === 0;
+  const [entered, setEntered] = useState(false);
+  const hero = station === 0 && !intro;
+  const enter = () => {
+    setEntered(true);
+    setTimeout(onReveal, TEXT_AFTER);
+  };
   const { link, githubLink } = projects[step];
   const openProject = () => window.open(link || githubLink, "_blank", "noopener");
   const pickProject = (i: number) => scrollToStep("projects", i, projects.length);
   return (
     <>
-      <Rig steps={projects.length} onStation={setStation} onHeading={setHeading} onStep={setStep} />
+      <Rig steps={projects.length} intro={intro && !entered} onStation={setStation} onHeading={setHeading} onStep={setStep} />
       <Sun />
       <Still>
       <Shell />
@@ -269,7 +296,7 @@ function Office({ projects }: { projects: IProject[] }) {
       </Hotspot>
       </Still>
       <Hotspot id="about" label={t("header.nav.about")} at={[SPOTS.shelf.at[0], 1.95, SPOTS.shelf.at[1]]} show={hero}>
-        <Avatar station={heading} working={working} />
+        <Avatar station={heading} working={working} onEntered={enter} />
       </Hotspot>
     </>
   );
@@ -298,24 +325,27 @@ function Ready({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-interface SceneProps {
-  projects: IProject[];
-  /** Quarto na tela, ou certeza de que ele não vem. */
-  onReady: () => void;
-}
-
 export function OfficeScene(props: SceneProps) {
   return (
-    <Optional onFail={props.onReady}>
+    <Optional onFail={props.onReveal}>
       <Office3D {...props} />
     </Optional>
   );
 }
 
-function Office3D({ projects, onReady }: SceneProps) {
+function Office3D(props: SceneProps) {
+  const [ready, setReady] = useState(false);
+  const { onReveal } = props;
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(onReveal, PATIENCE);
+    return () => clearTimeout(timer);
+    // onReveal só chama setState: a primeira versão serve pra sempre
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
   const [sharpness, setSharpness] = useState(1.6);
   return (
-    <div className="fixed inset-0 z-0" data-office>
+    <div className={`fixed inset-0 z-0 transition-opacity duration-700 ${ready ? "" : "opacity-0"}`} data-office>
       <Canvas
         shadows="percentage"
         dpr={[1, sharpness]}
@@ -334,8 +364,8 @@ function Office3D({ projects, onReady }: SceneProps) {
         {/* aparelho que não sustenta 50 quadros por segundo desenha com menos nitidez, em até dois passos */}
         <PerformanceMonitor bounds={() => [50, Infinity]} onDecline={() => setSharpness((s) => Math.max(1, s - 0.3))} />
         <Suspense fallback={null}>
-          <Office projects={projects} />
-          <Ready onReady={onReady} />
+          <Office {...props} />
+          <Ready onReady={() => setReady(true)} />
         </Suspense>
       </Canvas>
       <div className="office-veil" aria-hidden />

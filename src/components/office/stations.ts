@@ -9,6 +9,8 @@ export const SPOTS = {
   desk: { at: [0.9, -0.56], sit: true },
   /** De frente pro interruptor, com ele ao alcance da mão direita. */
   switch: { at: [-0.05, -0.92], sit: false },
+  /** Logo depois da porta. */
+  entrance: { at: [-0.37, -0.95], sit: false },
 } satisfies Record<string, { at: [x: number, z: number]; sit: boolean }>;
 
 export interface Station {

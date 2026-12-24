@@ -8,75 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@600;700;800&display=block"
       rel="stylesheet"
     />
     <script>
       document.documentElement.classList.add(localStorage.getItem("theme") === "dark" ? "dark" : "light");
     </script>
-    <!-- Abertura em CSS puro, pra não travar com o JS. O escritório só é montado quando .line termina de crescer (App.tsx) -->
-    <style>
-      #splash {
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        gap: 1.5rem;
-        background: #e9eef2;
-        color: #1a2332;
-        font: 800 clamp(2.25rem, 5vw, 3rem) / 1.1 Syne, system-ui, sans-serif;
-        letter-spacing: -0.025em;
-        transition: opacity 0.45s ease-out;
-      }
-      .dark #splash {
-        background: #0f1419;
-        color: #edf1f5;
-      }
-      #splash.gone {
-        opacity: 0;
-        pointer-events: none;
-      }
-      #splash p {
-        margin: 0;
-        animation: splash-name 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-      }
-      #splash .line {
-        width: 6rem;
-        height: 1px;
-        background: #c73e1d;
-        transform-origin: left;
-        animation:
-          splash-line 0.6s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both,
-          splash-wait 0.9s 2.5s ease-in-out infinite alternate;
-      }
-      .dark #splash .line {
-        background: #e86a33;
-      }
-      @keyframes splash-name {
-        from {
-          opacity: 0;
-          transform: translateY(16px);
-        }
-      }
-      @keyframes splash-line {
-        from {
-          transform: scaleX(0);
-        }
-      }
-      @keyframes splash-wait {
-        to {
-          opacity: 0.25;
-        }
-      }
-    </style>
   </head>
   <body>
-    <div id="splash" aria-hidden="true">
-      <p>Luka Vieira</p>
-      <i class="line"></i>
-    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Chair } from "./Chair";
 import { canvasTexture } from "./kit";
+import { door } from "./door";
 import { createRig, type Body } from "./rig";
 import { SPOTS, STATIONS, type Station } from "./stations";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -63,6 +64,10 @@ const CHAIR_IN = 1.18;
 const STAND_OFF = 0.36;
 
 const ERRAND = { spot: "switch", facing: Math.PI, gesture: "press" } satisfies Pick<Station, "spot" | "facing" | "gesture">;
+/** Na abertura do site ele entra pela porta; até o quarto terminar de surgir, espera do lado de fora. */
+const ENTRY = { spot: "entrance", facing: 0, gesture: "rest" } satisfies Pick<Station, "spot" | "facing" | "gesture">;
+const HALLWAY = -2.35;
+const KNOCK = 0.5;
 /** Segundos entre a mão chegar, a luz mudar e ele ir embora. */
 const FLIP = 0.28;
 const RELEASE = 0.8;
@@ -74,7 +79,7 @@ const SULK = 3.5;
 const BALLOON = 168;
 
 /** Anda até o lugar da estação, senta ou fica em pé, e avisa em `working` quando está na mesa de frente pro monitor. */
-export function Avatar({ station, working }: { station: number; working: MutableRefObject<boolean> }) {
+export function Avatar({ station, working, onEntered }: { station: number; working: MutableRefObject<boolean>; onEntered: () => void }) {
   const { t } = useTranslation();
   const { toggleTheme } = useTheme();
   const grumbles = t("office.grumbles", { returnObjects: true }) as string[];
@@ -90,6 +95,8 @@ export function Avatar({ station, working }: { station: number; working: Mutable
   const head = useMemo(() => scene.getObjectByName("mixamorigHead"), [scene]);
   const hurry = useRef(1);
   const onChair = useRef(false);
+  const entry = useRef({ inside: window.matchMedia("(prefers-reduced-motion: reduce)").matches, wait: 0 });
+  const start = useMemo<[number, number, number]>(() => (entry.current.inside ? [SPOTS.shelf.at[0], 0, SPOTS.shelf.at[1]] : [SPOTS.entrance.at[0], 0, HALLWAY]), []);
   const body = useMemo<Body>(() => ({ sit: 0, stride: 0, phase: 0, gesture: "wave" }), []);
 
   useEffect(() => {
@@ -122,8 +129,9 @@ export function Avatar({ station, working }: { station: number; working: Mutable
     const l = light.current;
     const errand = l.pending > 0 || l.held > 0 || l.sulk > 0;
     // bravo, para onde estiver (levanta antes, se for o caso) e encara quem está vendo
-    const angry = l.sulk > 0 && body.sit < 0.05;
-    const { spot, facing: home, gesture } = errand ? ERRAND : STATIONS[station];
+    const arriving = !entry.current.inside;
+    const angry = l.sulk > 0 && body.sit < 0.05 && !arriving;
+    const { spot, facing: home, gesture } = arriving ? ENTRY : errand ? ERRAND : STATIONS[station];
     const { position, rotation } = person.current;
     const seat = chair.current.rotation;
     const { at, sit } = SPOTS[spot];
@@ -135,24 +143,33 @@ export function Avatar({ station, working }: { station: number; working: Mutable
     const dz = angry ? 0 : at[1] - position.z;
     const left = Math.hypot(dx, dz);
     const walking = left > 0.01;
-    lightSwitch.focus = errand ? { x: position.x, z: position.z } : null;
+    if (arriving) {
+      // os primeiros quadros são lentos: conta no máximo um passo normal de cada
+      entry.current.wait += Math.min(delta, 0.05);
+      entry.current.inside = !walking;
+      if (!walking) onEntered();
+    }
+    const ajar = arriving && entry.current.wait > KNOCK;
+    door.open = damp(door.open, ajar ? 1 : 0, 5, Math.min(delta, 0.05));
+    const blocked = arriving && door.open < 0.75;
+    lightSwitch.focus = errand && !arriving ? { x: position.x, z: position.z } : null;
 
     if (jump.id) hurry.current = HURRY;
     const pace = hurry.current;
 
     // levanta antes de sair andando
     const rising = walking && body.sit >= 0.35;
-    if (walking && !rising) {
+    if (walking && !rising && !blocked) {
       const step = Math.min(left, WALK_SPEED * pace * delta);
       position.x += (dx / left) * step;
       position.z += (dz / left) * step;
       body.phase += step * 5;
     }
-    body.stride = damp(body.stride, walking && !rising ? 1 : 0, 10, delta);
+    body.stride = damp(body.stride, walking && !rising && !blocked ? 1 : 0, 10, delta);
     // a mão já sobe nos últimos passos até o interruptor
     body.gesture = walking && !(errand && left < 0.4) ? "rest" : angry ? "grumpy" : gesture;
 
-    if (errand && !angry && !walking && Math.cos(rotation.y - facing) > 0.95) {
+    if (errand && !arriving && !angry && !walking && Math.cos(rotation.y - facing) > 0.95) {
       l.held += delta;
       if (l.held > FLIP && !l.flipped) {
         l.flipped = true;
@@ -213,7 +230,7 @@ export function Avatar({ station, working }: { station: number; working: Mutable
         <Chair mesh />
         <Contact size={0.95} />
       </group>
-      <group ref={person} position={[SPOTS.shelf.at[0], 0, SPOTS.shelf.at[1]]}>
+      <group ref={person} position={start}>
         <primitive object={scene} />
         <Contact size={0.75} />
         {/* digitando ele fica na frente do monitor: o clique tem que passar */}

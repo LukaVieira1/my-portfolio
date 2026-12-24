@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Block, Rod, type Vec3 } from "./Block";
 import { MAT, ROOM } from "./kit";
+import { door } from "./door";
 import { lightSwitch } from "../../lib/lightSwitch";
 
 const T = 0.12;
@@ -27,11 +28,14 @@ export function OnWall({ side, children }: { side: keyof typeof FRAMES; children
   );
 }
 
-function useWallGeometry(side: keyof typeof FRAMES, hole?: Hole) {
+function useWallGeometry(side: keyof typeof FRAMES, hole?: Hole, gap?: Hole) {
   return useMemo(() => {
     const { length, ext } = FRAMES[side];
     const shape = new THREE.Shape();
-    shape.moveTo(-ext, 0).lineTo(length + ext, 0).lineTo(length + ext, H).lineTo(-ext, H).closePath();
+    shape.moveTo(-ext, 0);
+    // vão da porta: recorte no contorno, porque encosta no chão
+    if (gap) shape.lineTo(gap[0], 0).lineTo(gap[0], gap[3]).lineTo(gap[1], gap[3]).lineTo(gap[1], 0);
+    shape.lineTo(length + ext, 0).lineTo(length + ext, H).lineTo(-ext, H).closePath();
     if (hole) {
       const [u0, u1, v0, v1] = hole;
       shape.holes.push(
@@ -39,7 +43,7 @@ function useWallGeometry(side: keyof typeof FRAMES, hole?: Hole) {
       );
     }
     return new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false }).translate(0, 0, -T);
-  }, [side, hole]);
+  }, [side, hole, gap]);
 }
 
 const WINDOW: Hole = [1.31, 2.82, 0.95, 2.05];
@@ -91,16 +95,39 @@ function Window() {
   );
 }
 
+const DOOR = 1.677;
+const DOORWAY: Hole = [DOOR - 0.37, DOOR + 0.37, 0, 2.13];
+
+/** Corredor aceso atrás da porta. Sem luz de verdade: fica fora do lightmap e só aparece com ela aberta. */
+const HALL = ["#cbbca3", "#cbbca3", "#b5a78f", "#8d8171", "#d8cab2", "#e6d9c2"].map(
+  (color) => new THREE.MeshBasicMaterial({ color, side: THREE.BackSide }),
+);
+
 function Door() {
+  const leaf = useRef<THREE.Group>(null);
+  const handle = useRef<THREE.Group>(null);
+  const hall = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    // folha e maçaneta em grupos separados só pra manter a ordem das peças que o lightmap espera
+    for (const part of [leaf.current, handle.current]) if (part) part.rotation.y = door.open * 1.5;
+    if (hall.current) hall.current.visible = door.open > 0.001;
+  });
   return (
-    <group position={[1.677, 0, 0]}>
-      <Block s={[0.74, 2.13, 0.03]} position={[0, 1.065, 0.005]} m={MAT.mahogany} />
+    <group position={[DOOR, 0, 0]}>
+      <mesh ref={hall} visible={false} position={[0, 1.08, -T - 0.7]} material={HALL} raycast={() => null}>
+        <boxGeometry args={[1.8, 2.16, 1.4]} />
+      </mesh>
+      <group ref={leaf} position={[-0.37, 0, 0]}>
+        <Block s={[0.74, 2.13, 0.03]} position={[0.37, 1.065, 0.005]} m={MAT.mahogany} />
+      </group>
       {[-0.4, 0.4].map((x) => (
         <Block key={x} s={[0.07, 2.2, 0.04]} position={[x, 1.1, 0.012]} m={MAT.mahogany} />
       ))}
       <Block s={[0.87, 0.07, 0.04]} position={[0, 2.165, 0.012]} m={MAT.mahogany} />
-      <Block s={[0.035, 0.2, 0.01]} position={[0.31, 1.02, 0.025]} m={MAT.chrome} />
-      <Block s={[0.12, 0.018, 0.018]} position={[0.26, 1.06, 0.06]} r={0.008} m={MAT.chrome} />
+      <group ref={handle} position={[-0.37, 0, 0]}>
+        <Block s={[0.035, 0.2, 0.01]} position={[0.68, 1.02, 0.025]} m={MAT.chrome} />
+        <Block s={[0.12, 0.018, 0.018]} position={[0.63, 1.06, 0.06]} r={0.008} m={MAT.chrome} />
+      </group>
       {/* interruptor: a área de clique é bem maior que a peça, que de longe some */}
       <group
         onClick={(e) => {
@@ -135,7 +162,7 @@ function TrackLight() {
 }
 
 export function Shell() {
-  const north = useWallGeometry("north");
+  const north = useWallGeometry("north", undefined, DOORWAY);
   const east = useWallGeometry("east");
   const west = useWallGeometry("west");
   const south = useWallGeometry("south", WINDOW);
